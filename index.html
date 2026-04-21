@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Type play</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mixed Art Studio - Path Art Edition HD</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.2/p5.min.js"></script>
+    <style>
+        :root {
+            --sidebar-width: 340px; 
+            --sidebar-bg: #ffffff;
+            --preview-bg: #595959; 
+            --accent: #000000;
+            --border: #e8e8e8;
+            --text-main: #1d1d1f;
+            --text-sub: #999999;
+        }
+
+        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0; display: flex; height: 100vh; background: var(--preview-bg); color: var(--text-main);
+            overflow: hidden; touch-action: none;
+        }
+
+        canvas.p5Canvas {
+            display: block !important;
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+        }
+
+        .sidebar {
+            width: var(--sidebar-width); 
+            min-width: var(--sidebar-width);
+            background: var(--sidebar-bg); 
+            border-right: 1px solid var(--border);
+            padding: 25px 22px; 
+            overflow-y: auto; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 16px;
+            z-index: 100;
+            flex-shrink: 0;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .upload-trigger {
+            background: #000; color: #fff; width: 100%; aspect-ratio: 16 / 7;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            cursor: pointer; border-radius: 0; border: none; overflow: hidden;
+            position: relative; background-size: cover; background-position: center;
+        }
+        .upload-trigger.has-img div { display: none; }
+        .upload-trigger div:first-child { font-size: 11px; font-weight: 600; margin-bottom: 1px; }
+        .upload-trigger div:last-child { font-size: 8px; color: #777; text-transform: uppercase; }
+        #file-input { display: none; }
+
+        .control-group { display: flex; flex-direction: column; gap: 4px; }
+        .label-row { display: flex; justify-content: space-between; align-items: baseline; }
+        .label-zh { font-size: 11px; font-weight: 600; }
+        .label-en { font-size: 9px; color: var(--text-sub); text-transform: uppercase; }
+        .val-text { font-size: 11px; font-weight: 700; color: var(--accent); } 
+
+        input[type="range"] { 
+            width: 100%; height: 2px; background: #e8e8e8; 
+            appearance: none; -webkit-appearance: none; cursor: pointer; margin: 12px 0;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 12px; height: 12px;
+            background: var(--accent); border-radius: 0; border: none;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 12px; height: 12px; background: var(--accent); border-radius: 0; border: none;
+        }
+
+        .color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+        .color-item { display: flex; flex-direction: column; width: 100%; }
+        .color-item span { font-size: 9px; color: var(--text-sub); text-transform: uppercase; font-weight: 600; margin-bottom: 4px; text-align: center; }
+        
+        input[type="color"] { 
+            width: 100%; height: 28px; border: 1px solid var(--border); border-bottom: none;
+            padding: 0; background: none; cursor: pointer; border-radius: 0; display: block;
+            -webkit-appearance: none; appearance: none;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: none; }
+        
+        .hex-input {
+            width: 100%; height: 24px; border: 1px solid var(--border); 
+            background: #fafafa; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+            text-align: center; color: var(--accent); 
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; 
+            outline: none; text-transform: uppercase; border-radius: 0; margin: 0; display: block;
+        }
+
+        .export-label { font-size: 10px; font-weight: 700; color: #999; text-transform: uppercase; margin-top: 10px; }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; width: 100%; }
+        .btn-group-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+        .btn { 
+            padding: 11px; border-radius: 0; border: 1px solid var(--border); 
+            font-weight: 600; cursor: pointer; font-size: 10px; text-align: center; background: white; 
+            appearance: none; -webkit-appearance: none; transition: all 0.1s;
+        }
+        .btn:active { opacity: 0.7; }
+        .btn-full:hover { background: #f5f5f7; }
+        .btn-dark { background: var(--accent); color: white; border: none; }
+
+        .sidebar-footer {
+            margin-top: auto; padding-top: 25px; font-size: 10px; color: #444; 
+            font-weight: 600; text-align: center; letter-spacing: 1px; text-transform: uppercase;
+        }
+
+        .preview-pane { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px; overflow: hidden; position: relative; }
+        
+        .canvas-container { 
+            border: 1px solid rgba(0,0,0,0.1); background: #ffffff; 
+            display: flex; height: 88vh; aspect-ratio: 3 / 4; 
+            position: relative; overflow: hidden; justify-content: center; align-items: center;
+        }
+        .canvas-container canvas { cursor: grab; touch-action: none; }
+        .canvas-container canvas:active { cursor: grabbing; }
+    </style>
+</head>
+<body>
+<aside class="sidebar">
+    <div class="upload-trigger" id="upload-box" onclick="document.getElementById('file-input').click()">
+        <div>上传图片 / 图形</div>
+        <div>UPLOAD IMAGE / GRAPHIC</div>
+        <input type="file" id="file-input" accept="image/*">
+    </div>
+
+    <div class="control-group">
+        <div class="label-row"><span><span class="label-zh">边缘灵敏度</span><span class="label-en">Threshold</span></span><span class="val-text" id="v-threshold">30</span></div>
+        <input type="range" id="threshold" min="5" max="100" value="30">
+    </div>
+
+    <div class="control-group">
+        <div class="label-row"><span><span class="label-zh">路径粗细</span><span class="label-en">Thickness</span></span><span class="val-text" id="v-weight">1.0</span></div>
+        <input type="range" id="weight" min="0.1" max="3.0" step="0.1" value="1.0">
+    </div>
+
+    <div class="control-group">
+        <div class="label-row"><span><span class="label-zh">视觉丰盈度</span><span class="label-en">Richness</span></span><span class="val-text" id="v-detail">50%</span></div>
+        <input type="range" id="detail" min="0" max="100" value="50">
+    </div>
+
+    <div class="control-group">
+        <div class="label-row"><span class="label-zh">色彩设置</span><span class="label-en">Colors</span></div>
+        <div class="color-grid">
+            <div class="color-item">
+                <span>背景</span>
+                <input type="color" id="c-bg" value="#ffffff">
+                <input type="text" id="hex-bg" class="hex-input" value="#FFFFFF" maxlength="7">
+            </div>
+            <div class="color-item">
+                <span>主体</span>
+                <input type="color" id="c-main" value="#ff5a5f">
+                <input type="text" id="hex-main" class="hex-input" value="#FF5A5F" maxlength="7">
+            </div>
+        </div>
+    </div>
+
+    <div class="export-label">高清导出 (A3 300DPI)</div>
+    <div class="btn-group">
+        <button class="btn btn-dark" onclick="exportArt('jpg')">JPG</button>
+        <button class="btn btn-dark" onclick="exportArt('png')">PNG</button>
+        <button class="btn btn-dark" onclick="exportSVG()">SVG</button>
+    </div>
+    <div class="btn-group-2">
+        <button class="btn btn-full" onclick="randomizeEffects()">随机组合 / RANDOM</button>
+        <button class="btn btn-full" onclick="resetStudio()">刷新重置 / REFRESH</button>
+    </div>
+
+    <div class="sidebar-footer">
+        © 2026 DESIGNED BY TYPE PLAY
+    </div>
+</aside>
+
+<main class="preview-pane">
+    <div class="canvas-container" id="p5-container"></div>
+</main>
+
+<script>
+    let rawImg;
+    let mainP5;
+    let svgElements = [];
+    let renderBuffer; 
+    let tempImg;      
+    let isProcessing = false;
+    let needsRedraw = false;
+
+    let zoom = 1.0;
+    let panX = 0;
+    let panY = 0;
+
+    const sketch = (p) => {
+        p.setup = () => {
+            let canvas = p.createCanvas(900, 1200);
+            canvas.parent('p5-container');
+            renderBuffer = p.createGraphics(900, 1200);
+            tempImg = p.createGraphics(900, 1200); 
+            p.pixelDensity(window.devicePixelRatio || 1);
+            renderBuffer.pixelDensity(1); 
+            p.background(document.getElementById('c-bg').value);
+        };
+
+        p.draw = () => {
+            if (needsRedraw && !isProcessing) {
+                startAutoDraw();
+                needsRedraw = false;
+            }
+            p.background(document.getElementById('c-bg').value);
+            p.push();
+            p.translate(p.width / 2 + panX, p.height / 2 + panY);
+            p.scale(zoom);
+            p.imageMode(p.CENTER);
+            p.image(renderBuffer, 0, 0); 
+            p.pop();
+        };
+
+        p.mouseWheel = (e) => {
+            if (p.mouseX >= 0 && p.mouseX <= p.width && p.mouseY >= 0 && p.mouseY <= p.height) {
+                zoom -= e.delta * 0.001;
+                zoom = p.constrain(zoom, 0.1, 10);
+                return false; 
+            }
+        };
+
+        p.mouseDragged = () => {
+            if (p.mouseX >= 0 && p.mouseX <= p.width && p.mouseY >= 0 && p.mouseY <= p.height) {
+                panX += p.mouseX - p.pmouseX;
+                panY += p.mouseY - p.pmouseY;
+            }
+        };
+    };
+
+    mainP5 = new p5(sketch);
+
+    function drawToBufferFast() {
+        const ctx = renderBuffer.drawingContext;
+        renderBuffer.clear();
+        let cMain = mainP5.color(document.getElementById('c-main').value);
+        cMain.setAlpha(230);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.fillStyle = cMain.toString();
+        ctx.beginPath();
+        for (let i = 0; i < svgElements.length; i++) {
+            let el = svgElements[i];
+            if (el.pts.length > 0) {
+                ctx.moveTo(el.pts[0].x, el.pts[0].y);
+                for (let j = 1; j < el.pts.length; j++) { ctx.lineTo(el.pts[j].x, el.pts[j].y); }
+                ctx.closePath();
+            }
+        }
+        ctx.fill();
+    }
+
+    function updateColorsOnly() {
+        if (!rawImg || svgElements.length === 0) return;
+        drawToBufferFast();
+    }
+
+    // 改进核心：增加动态边界计算，彻底消除上下边界干扰线条
+    function startAutoDraw() {
+        if (!rawImg || isProcessing) return;
+        isProcessing = true;
+        let bgCol = document.getElementById('c-bg').value;
+        document.getElementById('p5-container').style.backgroundColor = bgCol;
+        
+        svgElements = [];
+        tempImg.clear();
+        
+        let ratio = rawImg.width / rawImg.height;
+        let dw = 900, dh = 900 / ratio;
+        if (dh > 1200) { dh = 1200; dw = 1200 * ratio; }
+        
+        let posX = (900 - dw) / 2;
+        let posY = (1200 - dh) / 2;
+        
+        tempImg.image(rawImg, posX, posY, dw, dh);
+        tempImg.loadPixels();
+        
+        const threshold = parseInt(document.getElementById('threshold').value);
+        const weight = parseFloat(document.getElementById('weight').value);
+        const detail = parseInt(document.getElementById('detail').value);
+        const pixels = tempImg.pixels;
+        const w = tempImg.width, h = tempImg.height;
+        let edgePoints = [];
+        const step = Math.floor(mainP5.map(detail, 0, 100, 6, 2));
+
+        // 核心修改：基于图片实际绘制位置设置扫描边界，并增加 10px 的内缩安全区，防止触发图像容器边缘
+        let startY = Math.max(0, Math.floor(posY) + 10);
+        let endY = Math.min(h, Math.floor(posY + dh) - 10);
+        let startX = Math.max(0, Math.floor(posX) + 10);
+        let endX = Math.min(w, Math.floor(posX + dw) - 10);
+
+        for (let y = startY; y < endY; y += step) {
+            for (let x = startX; x < endX; x += step) {
+                let idx = (x + y * w) * 4;
+                let bright = (pixels[idx] + pixels[idx+1] + pixels[idx+2]) / 3;
+                
+                // 确保对比像素不超出安全绘制区
+                let rIdx = (x + 1 + y * w) * 4;
+                let dIdx = (x + (y + 1) * w) * 4;
+                
+                let rB = (pixels[rIdx] + pixels[rIdx+1] + pixels[rIdx+2]) / 3;
+                let dB = (pixels[dIdx] + pixels[dIdx+1] + pixels[dIdx+2]) / 3;
+                
+                if (Math.abs(bright - rB) > threshold || Math.abs(bright - dB) > threshold) {
+                    edgePoints.push({x: x, y: y});
+                }
+            }
+        }
+        
+        const maxPoints = mainP5.map(detail, 0, 100, 200, 2500);
+        const finalPoints = edgePoints.length > maxPoints ? mainP5.shuffle(edgePoints).slice(0, maxPoints) : edgePoints;
+
+        finalPoints.forEach(pt => {
+            let midX = pt.x, midY = pt.y, dirAngle = Math.random() * Math.PI;
+            let polyPts = [];
+            const segments = 8;
+            for (let i = 0; i < segments; i++) {
+                let a = (Math.PI * 2 / segments) * i;
+                let r = (Math.random() * 12 + 6) * weight;
+                if (Math.random() > 0.88) r *= 2.5; 
+                let absX = midX + (Math.cos(a)*r) * Math.cos(dirAngle) - (Math.sin(a)*r) * Math.sin(dirAngle);
+                let absY = midY + (Math.cos(a)*r) * Math.sin(dirAngle) + (Math.sin(a)*r) * Math.cos(dirAngle);
+                polyPts.push({x: absX, y: absY});
+            }
+            svgElements.push({pts: polyPts});
+        });
+
+        drawToBufferFast();
+        isProcessing = false;
+    }
+
+    function requestUpdate() {
+        if (rawImg) { needsRedraw = true; }
+    }
+
+    document.getElementById('file-input').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            mainP5.loadImage(ev.target.result, (img) => {
+                rawImg = img;
+                document.getElementById('upload-box').style.backgroundImage = `url(${ev.target.result})`;
+                document.getElementById('upload-box').classList.add('has-img');
+                zoom = 1.0; panX = 0; panY = 0;
+                requestUpdate();
+            });
+        };
+        reader.readAsDataURL(file);
+        this.value = ''; 
+    });
+
+    document.querySelectorAll('input').forEach(el => {
+        el.addEventListener('input', (e) => {
+            if(el.type === 'range') {
+                document.getElementById('v-' + el.id).innerText = el.value + (el.id === 'detail' ? '%' : '');
+                requestUpdate();
+            }
+            if (el.type === 'color') {
+                let targetHexId = el.id.replace('c-', 'hex-');
+                document.getElementById(targetHexId).value = el.value.toUpperCase();
+                if (el.id === 'c-bg') document.getElementById('p5-container').style.backgroundColor = el.value;
+                updateColorsOnly();
+            }
+            if (el.classList.contains('hex-input')) {
+                let val = el.value;
+                if (val.charAt(0) !== '#') val = '#' + val;
+                if (/^#([0-9A-F]{3}){1,2}$/i.test(val)) {
+                    let targetColorId = el.id.replace('hex-', 'c-');
+                    document.getElementById(targetColorId).value = val;
+                    if (targetColorId === 'c-bg') document.getElementById('p5-container').style.backgroundColor = val;
+                    updateColorsOnly();
+                }
+            }
+        });
+    });
+
+    function exportArt(fmt) {
+        if (svgElements.length === 0) return;
+        const w = 3508, h = 4961, scale = w / 900; 
+        let hiRes = mainP5.createGraphics(w, h);
+        let ctx = hiRes.drawingContext;
+        if (fmt === 'jpg') { 
+            ctx.fillStyle = document.getElementById('c-bg').value;
+            ctx.fillRect(0,0,w,h);
+        }
+        let cMain = mainP5.color(document.getElementById('c-main').value);
+        cMain.setAlpha(230);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = cMain.toString();
+        ctx.beginPath();
+        svgElements.forEach(el => {
+            if(el.pts.length > 0) {
+                ctx.moveTo(el.pts[0].x, el.pts[0].y);
+                el.pts.forEach(p => ctx.lineTo(p.x, p.y));
+                ctx.closePath();
+            }
+        });
+        ctx.fill();
+        mainP5.save(hiRes, `PathArt_Export.${fmt}`);
+        hiRes.remove();
+    }
+
+    function exportSVG() {
+        if (svgElements.length === 0) return;
+        let mainCol = document.getElementById('c-main').value;
+        let bgCol = document.getElementById('c-bg').value;
+        let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200">`;
+        svg += `<rect width="100%" height="100%" fill="${bgCol}" />`; 
+        let d = "";  
+        svgElements.forEach(el => {
+            if(el.pts.length > 0) {
+                d += `M${el.pts[0].x.toFixed(1)},${el.pts[0].y.toFixed(1)} `;
+                for(let i=1; i<el.pts.length; i++) d += `L${el.pts[i].x.toFixed(1)},${el.pts[i].y.toFixed(1)} `;
+                d += "Z ";
+            }
+        });
+        svg += `<path fill="${mainCol}" fill-opacity="0.9" d="${d}" /></svg>`;
+        let blob = new Blob([svg], {type: 'image/svg+xml'});
+        let url = URL.createObjectURL(blob);
+        let a = document.createElement('a'); a.href = url; a.download = 'PathArt_Vector.svg'; 
+        a.click();
+    }
+
+    function randomizeEffects() {
+        document.getElementById('threshold').value = Math.floor(Math.random() * 80) + 15;
+        document.getElementById('weight').value = (Math.random() * 2.0 + 0.5).toFixed(1);
+        document.getElementById('detail').value = Math.floor(Math.random() * 70) + 20;
+        const rc = () => '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0').toUpperCase();
+        let b = rc(), m = rc();
+        document.getElementById('c-bg').value = b; document.getElementById('hex-bg').value = b;
+        document.getElementById('c-main').value = m; document.getElementById('hex-main').value = m;
+        document.querySelectorAll('input[type="range"]').forEach(el => {
+            document.getElementById('v-' + el.id).innerText = el.value + (el.id==='detail'?'%':'');
+        });
+        requestUpdate();
+    }
+
+    function resetStudio() {
+        rawImg = null; svgElements = []; zoom = 1.0; panX = 0; panY = 0;
+        document.getElementById('upload-box').style.backgroundImage = 'none';
+        document.getElementById('upload-box').classList.remove('has-img');
+        document.getElementById('threshold').value = 30;
+        document.getElementById('weight').value = 1.0;
+        document.getElementById('detail').value = 50;
+        let db = "#FFFFFF", dm = "#FF5A5F";
+        document.getElementById('c-bg').value = db; document.getElementById('hex-bg').value = db;
+        document.getElementById('c-main').value = dm; document.getElementById('hex-main').value = dm;
+        document.getElementById('p5-container').style.backgroundColor = db;
+        renderBuffer.clear();
+        document.querySelectorAll('input[type="range"]').forEach(el => {
+            document.getElementById('v-' + el.id).innerText = el.value + (el.id==='detail'?'%':'');
+        });
+    }
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
